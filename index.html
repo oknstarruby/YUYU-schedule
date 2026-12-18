@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" data-keep>
+<meta name="viewport" content="width=device-width,initial-scale=1" data-keep>
+<title data-keep>藥局例行工作行事曆</title>
+<meta name="claude:search" content="個人例行工作提醒 App：依每週、每月、每季、每年或單次規則自動排出待辦，顯示今日、逾期與即將到期事項，可勾選完成、新增或刪除事項，並匯出 .ics 檔匯入手機行事曆。外觀為鋁灰底、黑字與橘色重點的簡潔清單，類似待辦事項與週期性工作排程器。" data-keep>
+<link rel="preconnect" href="https://fonts.googleapis.com" data-keep>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" data-keep>
+<style data-keep>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#fff,#1e2023);--ink:light-dark(#111,#eceef0);--mut:light-dark(#5d6168,#9aa0a8);--line:light-dark(#d3d5d9,#2e3136);--acc:#ff4f00;--ok:light-dark(#1d7a46,#4fc983);--warn:light-dark(#b42318,#ff7b6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,"Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+header{padding:20px 16px 0;max-width:760px;margin:auto}
+h1{font-size:clamp(26px,6vw,36px);line-height:1.1;margin:0 0 4px;font-weight:700}
+.sub{color:var(--mut);margin:0}
+.big{display:flex;gap:16px;align-items:baseline;flex-wrap:wrap;margin:14px 0 4px}
+.big b{font-size:48px;line-height:1;color:var(--acc);font-weight:700}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav div{max-width:760px;margin:auto;display:flex;gap:4px;padding:8px 12px;overflow-x:auto}
+nav button{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:22px;background:transparent;font-weight:500}
+nav button[aria-current=page]{background:var(--ink);color:var(--bg)}
+main{max-width:760px;margin:auto;padding:12px 16px 80px}
+h2{font-size:15px;margin:22px 0 8px;color:var(--mut);font-weight:500;display:flex;justify-content:space-between;gap:8px}
+h2 .n{color:var(--ink)}
+.list{background:var(--card);border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.row{display:flex;gap:12px;align-items:center;padding:12px 14px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.chk{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--mut);background:transparent;display:grid;place-items:center;padding:0}
+.chk.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.chk svg{width:16px;height:16px}
+.tx{flex:1}
+.tt{font-weight:500}
+.on+.tx .tt{text-decoration:line-through;color:var(--mut)}
+.meta{font-size:13px;color:var(--mut);display:flex;flex-wrap:wrap;gap:4px 10px}
+.tag{font-size:13px;padding:1px 8px;border-radius:10px;background:var(--bg);color:var(--mut)}
+.late .meta .d{color:var(--warn);font-weight:500}
+.pend{color:var(--acc);font-weight:500}
+.empty{padding:18px 14px;color:var(--mut)}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:500}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.yr{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:10px}
+.mo{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.mo h3{margin:0 0 6px;font-size:16px}
+.mo.cur{border-color:var(--acc);box-shadow:inset 0 3px 0 var(--acc)}
+.mo li{font-size:14px;list-style:none;display:flex;gap:6px}
+.mo ul{margin:0;padding:0}
+.mo li span:first-child{color:var(--mut);flex:none;width:3.2em}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-inline-end:6px;vertical-align:middle}
+dialog{border:0;border-radius:16px;padding:0;width:min(560px,94vw);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#0008}
+form{padding:18px;display:grid;gap:12px}
+label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+input,select,textarea{font-size:16px;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+textarea{min-height:90px}
+.months{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.months label{display:flex;align-items:center;justify-content:center;gap:0;min-height:40px;border:1px solid var(--line);border-radius:8px;color:var(--ink);font-size:15px}
+.months input{position:absolute;opacity:0;pointer-events:none}
+.months label:has(input:checked){background:var(--ink);color:var(--bg)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.inline{display:flex;align-items:center;gap:8px;color:var(--ink)}
+.inline input{min-height:auto;width:20px;height:20px}
+.note{font-size:13px;color:var(--mut)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+.toast.show{opacity:1}
+.banner{background:var(--card);border:1px solid var(--acc);border-radius:10px;padding:10px 12px;font-size:14px;margin-top:10px}
+pre{background:var(--bg);border-radius:10px;padding:10px;font-size:12px;max-height:200px;overflow:auto;white-space:pre}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<div id="shell">
+<header>
+  <h1>藥局例行工作</h1>
+  <p class="sub" id="today"></p>
+  <div class="big"><b id="cnt">0</b><span id="cntl">項待辦（今日＋逾期）</span></div>
+  <div id="banner"></div>
+</header>
+<nav><div role="tablist">
+  <button data-v="today" aria-current="page">今日</button>
+  <button data-v="year">年度總覽</button>
+  <button data-v="tasks">管理事項</button>
+  <button data-v="export">匯出行事曆</button>
+  <button data-v="settings">設定</button>
+</div></nav>
+<main id="view"></main>
+<dialog id="dlg"><form id="frm" method="dialog"></form></dialog>
+<div class="toast" id="toast" role="status"></div>
+</div>
+<script id="state" type="application/json">{"v":1,"start":"2026-12-18","time":"08:30","holidays":[],"cats":{"物料請購":"#ff4f00","報表統計":"#2f6fdf","品管查核":"#1d9a5b","設備維護":"#8a5cf6","演練":"#d4a106"},"tasks":[
+{"id":"t01","title":"零庫存物料請領","cat":"物料請購","rule":{"type":"weekly","wd":1},"lead":0,"note":"","pending":false,"active":true},
+{"id":"t02","title":"TPN 每月業務報表","cat":"報表統計","rule":{"type":"months","pos":"first","months":[1,2,3,4,5,6,7,8,9,10,11,12],"every":1},"lead":0,"note":"","pending":false,"active":true},
+{"id":"t03","title":"化療業務統計報表","cat":"報表統計","rule":{"type":"months","pos":"first","months":[1,2,3,4,5,6,7,8,9,10,11,12],"every":1},"lead":0,"note":"","pending":false,"active":true},
+{"id":"t04","title":"溫度監控簽核＋上傳 KM","cat":"品管查核","rule":{"type":"months","pos":"first","months":[1,2,3,4,5,6,7,8,9,10,11,12],"every":1},"lead":0,"note":"","pending":false,"active":true},
+{"id":"t05","title":"月底測試＋異常回覆","cat":"品管查核","rule":{"type":"months","pos":"last","months":[1,2,3,4,5,6,7,8,9,10,11,12],"every":1},"lead":2,"note":"","pending":false,"active":true},
+{"id":"t06","title":"滅火器檢查＋自主查核表","cat":"品管查核","rule":{"type":"months","pos":"first","months":[1,2,3,4,5,6,7,8,9,10,11,12],"every":1},"lead":0,"note":"","pending":false,"active":true},
+{"id":"t07","title":"感光劑","cat":"物料請購","rule":{"type":"months","pos":"first","months":[1,3,5,7,9,11],"every":1},"lead":3,"note":"每兩個月一次（單月）","pending":false,"active":true},
+{"id":"t08","title":"化療滅菌巾－請購單","cat":"物料請購","rule":{"type":"months","pos":"first","months":[3,6,9,12],"every":1},"lead":3,"note":"每三個月申請一次","pending":false,"active":true},
+{"id":"t09","title":"特殊製劑空瓶－物料申請","cat":"物料請購","rule":{"type":"months","pos":"first","months":[3,6,9,12],"every":1},"lead":3,"note":"每三個月申請一次","pending":false,"active":true},
+{"id":"t10","title":"特殊製劑環境監測－索取報價單","cat":"品管查核","rule":{"type":"months","pos":"first","months":[5],"every":1},"lead":14,"note":"全部 HEPA 更換後再進行環境監測","pending":false,"active":true},
+{"id":"t11","title":"TPN 預濾網更換","cat":"設備維護","rule":{"type":"months","pos":"first","months":[2,4,6,8,10,12],"every":1},"lead":0,"note":"每兩個月更換","pending":false,"active":true},
+{"id":"t12","title":"TPN 預濾網叫貨","cat":"物料請購","rule":{"type":"months","pos":"first","months":[3,7,11],"every":1},"lead":3,"note":"每四個月一次","pending":false,"active":true},
+{"id":"t13","title":"水劑 A5 叫貨","cat":"物料請購","rule":{"type":"months","pos":"first","months":[1,4,7,10],"every":1},"lead":3,"note":"每三個月一次","pending":false,"active":true},
+{"id":"t14","title":"化療潑灑演練","cat":"演練","rule":{"type":"months","pos":"first","months":[8],"every":1},"lead":14,"note":"每年 8 月","pending":false,"active":true},
+{"id":"t15","title":"化療空間預濾網更換","cat":"設備維護","rule":{"type":"months","pos":"first","months":[1],"every":3,"startYear":2029},"lead":30,"note":"三年一次，下次 2029 年；月份待確認","pending":true,"active":true},
+{"id":"t16","title":"管制藥品遺失流程演練","cat":"演練","rule":{"type":"months","pos":"first","months":[10],"every":1},"lead":14,"note":"頻率與月份待確認（暫設每年 10 月）","pending":true,"active":true}
+],"done":{}}</script>
+<script id="app">
+{
+const SHELL=document.getElementById('shell').innerHTML;
+const APP=document.getElementById('app').textContent;
+const HEAD=[...document.head.querySelectorAll('[data-keep]')].map(e=>e.outerHTML).join('\n');
+let S;
+try{S=JSON.parse(document.getElementById('state').textContent)}catch(e){S={v:1,start:'2026-12-18',time:'08:30',holidays:[],cats:{},tasks:[],done:{}}}
+const LS='pharmacy-routine-v1';
+let ART=null,DL=null,ready=false,view='today',timer=null;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const WD='日一二三四五六';
+const ALL=[1,2,3,4,5,6,7,8,9,10,11,12];
+let HOL=new Set(S.holidays);
+const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const fmt=s=>{const d=parse(s);return (d.getMonth()+1)+'/'+d.getDate()+'（'+WD[d.getDay()]+'）'};
+
+function isWork(d,raw){return d.getDay()%6!==0&&(raw||!HOL.has(ymd(d)))}
+// raw=true: RRULE 語意（只排除週末、不順延），供 .ics 計算 DTSTART
+function occ(t,from,to,raw){
+  const r=t.rule,out=[];
+  if(r.type==='weekly'){
+    let d=new Date(from);while(d.getDay()!==r.wd)d=addD(d,1);
+    for(;d<=to;d=addD(d,7)){let x=new Date(d);if(!raw)while(!isWork(x))x=addD(x,1);out.push(ymd(x))}
+  }else if(r.type==='once'){
+    const d=parse(r.date);if(d>=from&&d<=to)out.push(r.date);
+  }else{
+    for(let y=from.getFullYear();y<=to.getFullYear();y++){
+      const ev=r.every||1;
+      if(ev>1&&(y<r.startYear||(y-r.startYear)%ev))continue;
+      for(const m of r.months){
+        let d;
+        if(r.pos==='last'){d=new Date(y,m,0);while(!isWork(d,raw))d=addD(d,-1)}
+        else if(r.pos==='day'){d=new Date(y,m-1,Math.min(r.day||1,new Date(y,m,0).getDate()));if(!raw)while(!isWork(d))d=addD(d,1)}
+        else{d=new Date(y,m-1,1);while(!isWork(d,raw))d=addD(d,1)}
+        if(d>=from&&d<=to)out.push(ymd(d));
+      }
+    }
+  }
+  return [...new Set(out)].sort();
+}
+function ruleText(r){
+  if(r.type==='weekly')return '每週'+WD[r.wd]+'（遇假日順延）';
+  if(r.type==='once')return '單次：'+r.date;
+  const ms=r.months.length===12?'每月':r.months.join('/')+' 月';
+  const p=r.pos==='last'?'最後一個工作日':r.pos==='day'?(r.day+' 日（遇假日順延）'):'第一個工作日';
+  const ev=(r.every||1)>1?('每 '+r.every+' 年（自 '+r.startYear+' 年起）・'):'';
+  return ev+ms+'・'+p;
+}
+const act=()=>S.tasks.filter(t=>t.active!==false);
+const key=(id,d)=>id+'|'+d;
+const color=c=>S.cats[c]||'#888';
+
+/* ---------- 儲存 ---------- */
+function doc(){
+  return '<!DOCTYPE html>\n<html lang="zh-Hant">\n<head>\n'+HEAD+'\n</head>\n<body>\n<div id="shell">'+SHELL+'</div>\n<script id="state" type="application/json">'+JSON.stringify(S).replace(/</g,'\\u003c')+'<\/script>\n<script id="app">'+APP+'<\/script>\n</body>\n</html>';
+}
+function save(){
+  HOL=new Set(S.holidays);
+  try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
+  render();
+  if(!ART)return;
+  clearTimeout(timer);
+  timer=setTimeout(async()=>{
+    try{await ART.publish(doc())}
+    catch(e){if(e&&e.code==='conflict')return;toast('雲端儲存失敗：'+(e&&e.code||'未知原因')+'；已暫存於本機')}
+  },900);
+}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),2600)}
+
+/* ---------- 今日 ---------- */
+function rowHTML(t,d,late){
+  const on=!!S.done[key(t.id,d)];
+  return '<div class="row'+(late?' late':'')+'"><button class="chk'+(on?' on':'')+'" data-k="'+esc(key(t.id,d))+'" aria-pressed="'+on+'" aria-label="完成：'+esc(t.title)+' '+d+'">'+(on?'<svg viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>':'')+'</button>'+
+  '<div class="tx"><div class="tt">'+esc(t.title)+(t.pending?' <span class="pend">待確認</span>':'')+'</div><div class="meta"><span class="d">'+fmt(d)+'</span><span><i class="dot" style="background:'+esc(color(t.cat))+'"></i>'+esc(t.cat)+'</span>'+(t.note?'<span>'+esc(t.note)+'</span>':'')+'</div></div></div>';
+}
+function vToday(){
+  const T=today(),ts=ymd(T),start=parse(S.start);
+  const from=new Date(Math.max(start,addD(T,-120)));
+  const late=[],now=[],soon=[];
+  for(const t of act()){
+    for(const d of occ(t,from,addD(T,-1)))if(!S.done[key(t.id,d)])late.push([t,d]);
+    for(const d of occ(t,T,T))now.push([t,d]);
+    for(const d of occ(t,addD(T,1),addD(T,Math.max(14,t.lead||0)))){
+      const gap=(parse(d)-T)/864e5;
+      if(gap<=14||gap<=(t.lead||0))soon.push([t,d]);
+    }
+  }
+  const by=(a,b)=>a[1]<b[1]?-1:a[1]>b[1]?1:0;
+  late.sort(by);soon.sort(by);
+  $('#cnt').textContent=late.length+now.filter(([t,d])=>!S.done[key(t.id,d)]).length;
+  const sec=(h,arr,l,emp)=>'<h2><span>'+h+'</span><span class="n">'+arr.length+' 項</span></h2><div class="list">'+(arr.length?arr.map(([t,d])=>rowHTML(t,d,l)).join(''):'<div class="empty">'+emp+'</div>')+'</div>';
+  return (late.length?sec('逾期未完成',late,true,''):'')+sec('今日 '+fmt(ts),now,false,'今日沒有排定的例行工作。')+sec('即將到期（14 天內；提前提醒者另列）',soon,false,'近期沒有排定事項。');
+}
+/* ---------- 年度 ---------- */
+let yr=today().getFullYear();
+function vYear(){
+  const T=today();
+  const months=ALL.map(m=>({m,items:[]}));
+  for(const t of act())for(const d of occ(t,new Date(yr,0,1),new Date(yr,11,31))){
+    if(t.rule.type==='weekly')continue;
+    months[parse(d).getMonth()].items.push([t,d]);
+  }
+  const wk=act().filter(t=>t.rule.type==='weekly');
+  return '<div class="bar"><button class="btn sm" data-yr="-1">‹ '+(yr-1)+'</button><b style="align-self:center;font-size:20px">'+yr+' 年</b><button class="btn sm" data-yr="1">'+(yr+1)+' ›</button></div>'+
+  (wk.length?'<p class="note">每週固定：'+wk.map(t=>esc(t.title)+'（'+ruleText(t.rule)+'）').join('、')+'</p>':'')+
+  '<div class="yr">'+months.map(({m,items})=>{
+    items.sort((a,b)=>a[1]<b[1]?-1:1);
+    const cur=yr===T.getFullYear()&&m===T.getMonth()+1;
+    return '<div class="mo'+(cur?' cur':'')+'"><h3>'+m+' 月</h3><ul>'+(items.length?items.map(([t,d])=>{const on=S.done[key(t.id,d)];return '<li><span>'+parse(d).getDate()+' 日</span><span'+(on?' style="text-decoration:line-through;opacity:.6"':'')+'><i class="dot" style="background:'+esc(color(t.cat))+'"></i>'+esc(t.title)+(t.pending?' <span class="pend">?</span>':'')+'</span></li>'}).join(''):'<li><span></span><span class="note">—</span></li>')+'</ul></div>';
+  }).join('')+'</div>';
+}
+/* ---------- 管理 ---------- */
+function vTasks(){
+  const cats=[...new Set(S.tasks.map(t=>t.cat))];
+  return '<div class="bar"><button class="btn pri" id="add">＋ 新增事項</button></div>'+
+  cats.map(c=>'<h2><span><i class="dot" style="background:'+esc(color(c))+'"></i>'+esc(c)+'</span></h2><div class="list">'+
+    S.tasks.filter(t=>t.cat===c).map(t=>'<div class="row"><div class="tx"><div class="tt"'+(t.active===false?' style="opacity:.5"':'')+'>'+esc(t.title)+(t.active===false?'（已停用）':'')+(t.pending?' <span class="pend">待確認</span>':'')+'</div><div class="meta"><span>'+esc(ruleText(t.rule))+'</span>'+(t.lead?'<span>提前 '+t.lead+' 天提醒</span>':'')+(t.note?'<span>'+esc(t.note)+'</span>':'')+'</div></div><button class="btn sm" data-ed="'+esc(t.id)+'">編輯</button></div>').join('')+'</div>').join('')+
+  '<p class="note">刪除事項只會移除排程，不影響已勾選的完成紀錄；短期不需要可改用「停用」。</p>';
+}
+function editor(t){
+  const isNew=!t;
+  t=t||{id:'t'+Date.now().toString(36),title:'',cat:Object.keys(S.cats)[0]||'其他',rule:{type:'months',pos:'first',months:ALL.slice(),every:1},lead:0,note:'',pending:false,active:true};
+  const r=t.rule;
+  const f=$('#frm');
+  f.innerHTML='<h2 style="margin:0;color:var(--ink);font-size:20px">'+(isNew?'新增事項':'編輯事項')+'</h2>'+
+  '<label>事項名稱<input id="f-title" required value="'+esc(t.title)+'"></label>'+
+  '<div class="two"><label>類別<input id="f-cat" list="catl" value="'+esc(t.cat)+'"><datalist id="catl">'+Object.keys(S.cats).map(c=>'<option value="'+esc(c)+'">').join('')+'</datalist></label>'+
+  '<label>週期類型<select id="f-type"><option value="weekly">每週</option><option value="months">每月／指定月份</option><option value="once">單次</option></select></label></div>'+
+  '<div id="g-weekly"><label>星期<select id="f-wd">'+[1,2,3,4,5,6,0].map(i=>'<option value="'+i+'">星期'+WD[i]+'</option>').join('')+'</select></label></div>'+
+  '<div id="g-months" style="display:grid;gap:10px">'+
+    '<div class="two"><label>當月日期<select id="f-pos"><option value="first">月初（第一個工作日）</option><option value="last">月底（最後一個工作日）</option><option value="day">指定日期</option></select></label><label>指定日（1–31）<input id="f-day" type="number" min="1" max="31" value="'+(r.day||1)+'"></label></div>'+
+    '<div><div class="note" style="margin-bottom:6px">月份 <button type="button" class="btn sm" data-pm="all">每月</button> <button type="button" class="btn sm" data-pm="odd">單月</button> <button type="button" class="btn sm" data-pm="even">雙月</button> <button type="button" class="btn sm" data-pm="q">每季</button></div>'+
+    '<div class="months">'+ALL.map(m=>'<label><input type="checkbox" id="f-m'+m+'" value="'+m+'">'+m+'</label>').join('')+'</div></div>'+
+    '<div class="two"><label>每幾年一次<input id="f-every" type="number" min="1" max="10" value="'+(r.every||1)+'"></label><label>起始年（多年一次時）<input id="f-sy" type="number" min="2024" max="2100" value="'+(r.startYear||today().getFullYear())+'"></label></div>'+
+  '</div>'+
+  '<div id="g-once"><label>日期<input id="f-date" type="date" value="'+esc(r.date||ymd(today()))+'"></label></div>'+
+  '<div class="two"><label>提前提醒天數<input id="f-lead" type="number" min="0" max="90" value="'+(t.lead||0)+'"></label><div style="display:grid;gap:6px;align-content:end"><label class="inline"><input type="checkbox" id="f-pend"'+(t.pending?' checked':'')+'>標記為待確認</label><label class="inline"><input type="checkbox" id="f-act"'+(t.active!==false?' checked':'')+'>啟用</label></div></div>'+
+  '<label>備註<textarea id="f-note">'+esc(t.note)+'</textarea></label>'+
+  '<div class="bar" style="justify-content:space-between"><span>'+(isNew?'':'<button type="button" class="btn" id="f-del" style="color:var(--warn)">刪除</button>')+'</span><span style="display:flex;gap:8px"><button type="button" class="btn" id="f-cancel">取消</button><button class="btn pri" id="f-ok">儲存</button></span></div>';
+  $('#f-type').value=r.type;$('#f-wd').value=String(r.wd??1);$('#f-pos').value=r.pos||'first';
+  (r.months||[]).forEach(m=>{const e=$('#f-m'+m);if(e)e.checked=true});
+  const sync=()=>{const ty=$('#f-type').value;$('#g-weekly').style.display=ty==='weekly'?'':'none';$('#g-months').style.display=ty==='months'?'grid':'none';$('#g-once').style.display=ty==='once'?'':'none';$('#f-day').disabled=$('#f-pos').value!=='day'};
+  $('#f-type').onchange=sync;$('#f-pos').onchange=sync;sync();
+  f.querySelectorAll('[data-pm]').forEach(b=>b.onclick=()=>{const p=b.dataset.pm;ALL.forEach(m=>$('#f-m'+m).checked=p==='all'||(p==='odd'&&m%2)||(p==='even'&&!(m%2))||(p==='q'&&!(m%3)))});
+  $('#f-cancel').onclick=()=>$('#dlg').close();
+  if(!isNew)$('#f-del').onclick=()=>{
+    const b=$('#f-del');
+    if(b.dataset.c){S.tasks=S.tasks.filter(x=>x.id!==t.id);$('#dlg').close();save();toast('已刪除「'+t.title+'」')}
+    else{b.dataset.c=1;b.textContent='再按一次確認刪除'}
+  };
+  f.onsubmit=e=>{
+    e.preventDefault();
+    const ty=$('#f-type').value;let nr;
+    if(ty==='weekly')nr={type:'weekly',wd:+$('#f-wd').value};
+    else if(ty==='once')nr={type:'once',date:$('#f-date').value};
+    else{
+      const ms=ALL.filter(m=>$('#f-m'+m).checked);
+      if(!ms.length){toast('請至少選一個月份');return}
+      nr={type:'months',pos:$('#f-pos').value,months:ms,every:Math.max(1,+$('#f-every').value||1)};
+      if(nr.pos==='day')nr.day=Math.min(31,Math.max(1,+$('#f-day').value||1));
+      if(nr.every>1)nr.startYear=+$('#f-sy').value||today().getFullYear();
+    }
+    const cat=$('#f-cat').value.trim()||'其他';
+    if(!S.cats[cat]){const pal=['#ff4f00','#2f6fdf','#1d9a5b','#8a5cf6','#d4a106','#d63384','#0e9aa7','#6c757d'];S.cats[cat]=pal[Object.keys(S.cats).length%pal.length]}
+    const nt={id:t.id,title:$('#f-title').value.trim(),cat,rule:nr,lead:Math.max(0,+$('#f-lead').value||0),note:$('#f-note').value.trim(),pending:$('#f-pend').checked,active:$('#f-act').checked};
+    const i=S.tasks.findIndex(x=>x.id===t.id);
+    if(i<0)S.tasks.push(nt);else S.tasks[i]=nt;
+    $('#dlg').close();save();toast(isNew?'已新增「'+nt.title+'」':'已更新「'+nt.title+'」');
+  };
+  $('#dlg').showModal();
+}
+/* ---------- 匯出 .ics ---------- */
+const BYD=['SU','MO','TU','WE','TH','FR','SA'];
+function icsEsc(s){return String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n')}
+function fold(line){
+  const enc=new TextEncoder();const out=[];let cur='',n=0;
+  for(const ch of line){const b=enc.encode(ch).length;if(n+b>(out.length?74:75)){out.push(cur);cur='';n=0}cur+=ch;n+=b}
+  out.push(cur);return out.join('\r\n ');
+}
+function rrule(t){
+  const r=t.rule;
+  if(r.type==='weekly')return {rule:'FREQ=WEEKLY;BYDAY='+BYD[r.wd]};
+  if(r.type==='once')return {};
+  const bm=r.months.length===12?'':';BYMONTH='+r.months.join(',');
+  const pos=r.pos==='day'?';BYMONTHDAY='+r.day:';BYDAY=MO,TU,WE,TH,FR;BYSETPOS='+(r.pos==='last'?-1:1);
+  const ev=r.every||1;
+  if(ev===1)return {rule:'FREQ=MONTHLY'+bm+pos};
+  if(r.months.length===1)return {rule:'FREQ=YEARLY;INTERVAL='+ev+';BYMONTH='+r.months[0]+pos};
+  return {rdate:true};
+}
+function ics(list){
+  const [hh,mm]=(S.time||'08:30').split(':');
+  const st=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//pharmacy-routine//ZH-TW','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:藥局例行工作','X-WR-TIMEZONE:Asia/Taipei',
+    'BEGIN:VTIMEZONE','TZID:Asia/Taipei','BEGIN:STANDARD','DTSTART:19700101T000000','TZOFFSETFROM:+0800','TZOFFSETTO:+0800','TZNAME:CST','END:STANDARD','END:VTIMEZONE'];
+  const T=today();
+  const from=new Date(Math.max(parse(S.start),T));
+  const end=new Date(T.getFullYear()+12,11,31);
+  const dt=d=>d.replace(/-/g,'')+'T'+hh+mm+'00';
+  const dtE=d=>{const x=new Date(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10),+hh,+mm+15);return ymd(x).replace(/-/g,'')+'T'+pad(x.getHours())+pad(x.getMinutes())+'00'};
+  for(const t of list){
+    const rr=rrule(t);
+    const all=occ(t,from,end,true);
+    if(!all.length)continue;
+    const first=all[0];
+    L.push('BEGIN:VEVENT','UID:'+t.id+'@pharmacy-routine','DTSTAMP:'+st,'SUMMARY:'+icsEsc('【'+t.cat+'】'+t.title+(t.pending?'（待確認）':'')),
+      'DTSTART;TZID=Asia/Taipei:'+dt(first),'DTEND;TZID=Asia/Taipei:'+dtE(first),
+      'DESCRIPTION:'+icsEsc('週期：'+ruleText(t.rule)+(t.note?'\n備註：'+t.note:'')+'\n（行事曆僅排除週末；國定假日請自行調整）'),
+      'CATEGORIES:'+icsEsc(t.cat),'TRANSP:TRANSPARENT');
+    if(rr.rule)L.push('RRULE:'+rr.rule);
+    if(rr.rdate&&all.length>1)L.push('RDATE;TZID=Asia/Taipei:'+all.slice(1).map(dt).join(','));
+    L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(t.title),'TRIGGER:PT0M','END:VALARM');
+    if(t.lead>0)L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc('提前提醒：'+t.title),'TRIGGER:-P'+t.lead+'D','END:VALARM');
+    L.push('END:VEVENT');
+  }
+  L.push('END:VCALENDAR');
+  return L.map(fold).join('\r\n')+'\r\n';
+}
+window.__ics=()=>ics(act());
+function vExport(){
+  return '<h2><span>匯出至手機行事曆</span></h2><div class="list" style="padding:14px">'+
+  '<p style="margin-top:0">每個事項匯出為一個<b>重複事件</b>（每日 '+esc(S.time)+'，15 分鐘），含當下提醒；有設定「提前提醒天數」者另加一則提前通知。</p>'+
+  '<div class="bar"><button class="btn pri" id="ex-all">下載全部（'+act().length+' 項）.ics</button><button class="btn" id="ex-copy">複製 .ics 文字</button></div>'+
+  '<label>只匯出單一事項（新增事項時使用，避免重複匯入）<select id="ex-one">'+act().map(t=>'<option value="'+esc(t.id)+'">'+esc(t.title)+'</option>').join('')+'</select></label>'+
+  '<div class="bar"><button class="btn" id="ex-onebtn">下載此事項 .ics</button></div>'+
+  '<p class="note" id="ex-msg"></p></div>'+
+  '<h2><span>注意事項</span></h2><div class="list" style="padding:14px"><ul style="margin:0;padding-inline-start:20px">'+
+  '<li>行事曆端只排除週六、日；<b>國定假日不會自動順延</b>。本 App 的「今日」清單則會依「設定」中的假日表順延。</li>'+
+  '<li>Google 日曆匯入 .ics 時<b>會忽略檔案內的提醒</b>，改用該日曆的預設通知；建議先在 Google 日曆建立「藥局例行工作」專用日曆，並把預設通知設為「活動開始時」。iPhone 內建行事曆則會保留提醒。</li>'+
+  '<li>重複匯入同一檔案可能產生重複事件；新增事項請用上方「單一事項」匯出，刪除事項請在行事曆中刪除整個系列。</li></ul></div>';
+}
+async function dl(name,text){
+  const msg=$('#ex-msg');
+  if(DL){try{await DL.save({filename:name,data:text});msg.textContent='已送出下載：'+name;return}catch(e){if(e&&e.code==='declined'){msg.textContent='已取消下載。';return}}}
+  try{await navigator.clipboard.writeText(text);msg.textContent='此環境無法直接下載，已將 .ics 內容複製到剪貼簿，可貼到文字檔並存成 .ics。'}
+  catch(e){msg.innerHTML='無法下載或複製，請手動選取以下內容：<pre>'+esc(text)+'</pre>'}
+}
+/* ---------- 設定 ---------- */
+function vSettings(){
+  return '<h2><span>設定</span></h2><form id="sf" class="list" style="padding:14px">'+
+  '<div class="two"><label>行事曆提醒時間<input type="time" id="s-time" value="'+esc(S.time)+'"></label><label>開始追蹤日期（之前的不列為逾期）<input type="date" id="s-start" value="'+esc(S.start)+'"></label></div>'+
+  '<label>國定假日／休假日（每行一個，格式 YYYY-MM-DD）<textarea id="s-hol" rows="6" placeholder="2027-01-01">'+esc(S.holidays.join('\n'))+'</textarea></label>'+
+  '<p class="note" style="margin:0">落在假日的事項，「今日」清單會順延到下一個工作日（月底事項則提前到前一個工作日）。請依行政院人事行政總處公布之年度行事曆填入。</p>'+
+  '<div class="bar"><button class="btn pri">儲存設定</button></div></form>'+
+  '<h2><span>完成紀錄</span></h2><div class="list" style="padding:14px"><p style="margin-top:0">目前共 '+Object.keys(S.done).length+' 筆完成紀錄。</p><button class="btn" id="s-clear">清除一年前的紀錄</button></div>';
+}
+/* ---------- 繪製與事件 ---------- */
+function render(){
+  const T=today();
+  $('#today').textContent=T.getFullYear()+' 年 '+(T.getMonth()+1)+' 月 '+T.getDate()+' 日（星期'+WD[T.getDay()]+'）';
+  const v=$('#view');
+  const html={today:vToday,year:vYear,tasks:vTasks,export:vExport,settings:vSettings}[view]();
+  if(view!=='today')vToday();
+  v.innerHTML=html;
+  document.querySelectorAll('nav button').forEach(b=>b.dataset.v===view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+}
+document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;view=b.dataset.v;history.replaceState(null,'','#'+view);render()});
+$('#view').addEventListener('click',e=>{
+  const c=e.target.closest('.chk');
+  if(c){const k=c.dataset.k;if(S.done[k])delete S.done[k];else S.done[k]=new Date().toISOString();save();return}
+  const y=e.target.closest('[data-yr]');if(y){yr+=+y.dataset.yr;render();return}
+  if(e.target.closest('#add')){editor();return}
+  const ed=e.target.closest('[data-ed]');if(ed){editor(S.tasks.find(t=>t.id===ed.dataset.ed));return}
+  if(e.target.closest('#ex-all')){dl('藥局例行工作.ics',ics(act()));return}
+  if(e.target.closest('#ex-copy')){navigator.clipboard.writeText(ics(act())).then(()=>toast('已複製 .ics 內容'),()=>toast('無法複製'));return}
+  if(e.target.closest('#ex-onebtn')){const t=S.tasks.find(x=>x.id===$('#ex-one').value);if(t)dl(t.title.replace(/[\\/:*?"<>|]/g,'_')+'.ics',ics([t]));return}
+  if(e.target.closest('#s-clear')){const lim=ymd(addD(today(),-365));for(const k of Object.keys(S.done))if(k.split('|')[1]<lim)delete S.done[k];save();toast('已清除');return}
+});
+$('#view').addEventListener('submit',e=>{
+  if(e.target.id!=='sf')return;e.preventDefault();
+  S.time=$('#s-time').value||'08:30';S.start=$('#s-start').value||S.start;
+  S.holidays=[...new Set($('#s-hol').value.split(/[\s,]+/).filter(s=>/^\d{4}-\d{2}-\d{2}$/.test(s)))].sort();
+  save();toast('設定已儲存');
+});
+const h=location.hash.slice(1);if(['today','year','tasks','export','settings'].includes(h))view=h;
+render();
+if(window.claude&&window.claude.use){
+  window.claude.use('artifact').then(a=>{ART=a;if(!a)offline()}).catch(offline);
+  window.claude.use('downloads').then(d=>{DL=d}).catch(()=>{});
+}else offline();
+function offline(){
+  try{const s=JSON.parse(localStorage.getItem(LS)||'null');if(s&&s.tasks){S=s;HOL=new Set(S.holidays);render()}}catch(e){}
+  $('#banner').innerHTML='<div class="banner">目前為離線模式：變更只會存在這台裝置的瀏覽器中。</div>';
+}
+}
+</script>
+</body>
+</html>
